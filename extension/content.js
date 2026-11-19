@@ -78,6 +78,24 @@
     "#video-title-link"
   ].join(",");
 
+  const YOUTUBE_CARD_SELECTORS = [
+    "ytd-rich-item-renderer",
+    "ytd-video-renderer",
+    "ytd-compact-video-renderer",
+    "ytd-grid-video-renderer",
+    "ytd-playlist-video-renderer",
+    "ytd-reel-item-renderer",
+    "ytm-rich-item-renderer"
+  ].join(",");
+
+  const YOUTUBE_FORBIDDEN_CONTAINERS =
+    "ytd-app, ytd-page-manager, ytd-browse, ytd-rich-grid-renderer, " +
+    "ytd-two-column-browse-results-renderer, #primary, #page-manager";
+
+  const SEARCH_FORBIDDEN_CONTAINERS =
+    "#search, #rso, #center_col, #rcnt, #b_results, #web, main, [role='main'], " +
+    "[role='navigation'], header, footer, nav";
+
   const style = document.createElement("style");
   style.textContent = `
     .${BLOCKED_CLASS} {
@@ -148,6 +166,20 @@
     return hostIs("telegram.org") || hostIs("t.me");
   }
 
+  function isSearchPage() {
+    const h = location.hostname.toLowerCase();
+    const p = location.pathname.toLowerCase();
+    return (
+      h.includes("google.") && (p.startsWith("/search") || location.search.includes("q="))
+    ) || (
+      h.includes("bing.") && p.startsWith("/search")
+    ) || (
+      h.includes("yandex.") && p.startsWith("/search")
+    ) || (
+      h.includes("duckduckgo.")
+    );
+  }
+
   function isBlocked(element) {
     return Boolean(
       element.closest("." + BLOCKED_CLASS) ||
@@ -155,9 +187,21 @@
     );
   }
 
+  function isOversizedPageContainer(element) {
+    if (!(element instanceof Element)) return true;
+    if (element === document.body || element === document.documentElement) return true;
+    if (element.matches("html, body, main, #page-manager, ytd-app, ytd-page-manager")) return true;
+
+    const r = element.getBoundingClientRect ? element.getBoundingClientRect() : null;
+    if (r && r.width > window.innerWidth * 0.78 && r.height > window.innerHeight * 0.78) {
+      return true;
+    }
+    return false;
+  }
+
   function block(element, reason) {
     if (!(element instanceof Element)) return;
-    if (element === document.body || element === document.documentElement) return;
+    if (isOversizedPageContainer(element)) return;
     if (element.classList.contains(BLOCKED_CLASS) || isBlocked(element)) return;
     element.classList.add(BLOCKED_CLASS);
     console.info("[Spoiler Shield] Hidden:", reason || "matching content", element);
@@ -198,8 +242,45 @@
     return false;
   }
 
+  // In search results, target only the specific row/item/snippet containing the spoiler
+  // so sibling results or clean rows stay untouched.
+  function findSearchResultTarget(element) {
+    if (!(element instanceof Element) || isSearchOrInteractiveUI(element)) return null;
+    if (element.matches(SEARCH_FORBIDDEN_CONTAINERS)) return null;
+
+    // Prefer a compact row/snippet/sub-item inside a result rather than a giant wrapper.
+    let candidate = element.closest(
+      "li, tr, [role='listitem'], [data-snc], [data-snf], [class*='snippet'], [class*='sitelink']"
+    ) || element;
+
+    if (candidate.matches(SEARCH_FORBIDDEN_CONTAINERS)) {
+      candidate = element;
+    }
+
+    // Walk up at most 2 compact levels only if the parent still holds a single result line/block
+    // and is not a whole results column.
+    for (let step = 0; step < 2 && candidate && candidate.parentElement; step++) {
+      const parent = candidate.parentElement;
+      if (parent === document.body || parent === document.documentElement) break;
+      if (parent.matches(SEARCH_FORBIDDEN_CONTAINERS)) break;
+      if (isSearchOrInteractiveUI(parent)) break;
+
+      const r = parent.getBoundingClientRect ? parent.getBoundingClientRect() : null;
+      if (r && (r.height > 260 || r.width > window.innerWidth * 0.72)) break;
+
+      // Avoid wrapping multiple distinct heading/result links into one blur box.
+      const linkCount = parent.querySelectorAll("a[href]").length;
+      if (linkCount > 3) break;
+
+      candidate = parent;
+    }
+
+    return candidate && !candidate.matches(SEARCH_FORBIDDEN_CONTAINERS) ? candidate : null;
+  }
+
   function findSmallGenericCard(element) {
     if (isSearchOrInteractiveUI(element)) return null;
+    if (isSearchPage()) return findSearchResultTarget(element);
 
     let current = element;
     for (let depth = 0; depth < 5 && current && current.parentElement; depth++) {
@@ -228,24 +309,34 @@
   }
 
   function findGenericCard(element) {
+    if (isSearchPage()) return findSearchResultTarget(element);
     return findClosestKnownCard(element) || findSmallGenericCard(element);
   }
 
-  // YouTube: inspect title/link-level text and blur only its video card.
+  // YouTube: inspect title/link-level text and blur ONLY its video card;
+  // never blur page/grid/shelf containers if no specific card is found.
   function inspectYouTube(element) {
     if (!(element instanceof Element) || isBlocked(element)) return;
-    const text = elementText(element);
-    if (!containsSpoiler(text)) return;
+    if (element.matches(YOUTUBE_FORBIDDEN_CONTAINERS)) return;
 
-    const card = element.closest([
-      "ytd-rich-item-renderer",
-      "ytd-video-renderer",
-      "ytd-compact-video-renderer",
-      "ytd-grid-video-renderer",
-      "ytd-playlist-video-renderer"
-    ].join(","));
+    const card = element.matches(YOUTUBE_CARD_SELECTORS)
+      ? element
+      : element.closest(YOUTUBE_CARD_SELECTORS);
 
-    block(card || element, "YouTube title");
+    if (element.matches(YOUTUBE_CARD_SELECTORS)) {
+      const titles = element.querySelectorAll("#video-title, #video-title-link, a#thumbnail, [aria-label], [title]");
+      for (const node of titles) {
+        if (containsSpoiler(elementText(node))) {
+          block(element, "YouTube video card");
+          return;
+        }
+      }
+      return;
+    }
+
+    if (!card) return;
+    if (!containsSpoiler(elementText(element))) return;
+    block(card, "YouTube title");
   }
 
   // Twitch: check title, category, channel labels and card text.
@@ -494,7 +585,7 @@
     const card = findGenericCard(element);
     if (!card || isSearchOrInteractiveUI(card)) return;
 
-    block(card, "page result/article");
+    block(card, "search/page result row");
   }
 
   function scan(root = document) {
@@ -522,10 +613,12 @@
       else inspectGeneric(element);
     });
 
-    root.querySelectorAll(CARD_SELECTORS.join(",")).forEach(element => {
-      if (isYouTube()) inspectYouTube(element);
-      else inspectGeneric(element);
-    });
+    if (!isSearchPage()) {
+      root.querySelectorAll(CARD_SELECTORS.join(",")).forEach(element => {
+        if (isYouTube()) inspectYouTube(element);
+        else inspectGeneric(element);
+      });
+    }
   }
 
   function mergeScanRoot(currentRoot, nextRoot) {
@@ -545,8 +638,6 @@
     pendingRoot = mergeScanRoot(pendingRoot, root);
     if (scanTimer !== null) return;
 
-    // Fast debounce (25ms) so dynamic Telegram messages/previews blur almost immediately
-    // without blocking main-thread scrolling on heavy pages.
     scanTimer = setTimeout(() => {
       const target = pendingRoot || document;
       pendingRoot = null;
