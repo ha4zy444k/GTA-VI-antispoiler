@@ -5,25 +5,216 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spoiler Shield</title>
   <style>
-    body { width: 280px; padding: 18px; margin: 0; background: #0b0b0b; color: #eeeeee; font-family: Arial, sans-serif; }
-    h2 { font-size: 17px; margin: 0 0 6px; }
-    p { color: #888; font-size: 12px; }
-    .status { margin: 18px 0; padding: 13px; border-radius: 9px; background: #171717; }
-    .status strong { display: block; margin-bottom: 5px; }
-    button { width: 100%; padding: 11px; border: 0; border-radius: 7px; background: #c8ff3d; color: #111; font-weight: bold; cursor: pointer; }
-    button.off { background: #333; color: white; }
-    .footer { margin-top: 15px; text-align: center; color: #555; font-size: 10px; }
+    * { box-sizing: border-box; }
+    body {
+      width: 320px;
+      padding: 16px;
+      margin: 0;
+      background: #0b0b0b;
+      color: #eeeeee;
+      font-family: Arial, sans-serif;
+    }
+    h2 { font-size: 17px; margin: 0 0 4px; }
+    .subtitle-top { color: #888; font-size: 12px; margin: 0 0 14px; }
+    .status {
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: 9px;
+      background: #171717;
+      border: 1px solid #242424;
+    }
+    .status strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .status span { color: #aaa; font-size: 12px; }
+    button {
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 7px;
+      background: #c8ff3d;
+      color: #111;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    button:hover { filter: brightness(1.05); }
+    button.off { background: #333; color: #fff; }
+
+    .card-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 9px;
+      background: #171717;
+      border: 1px solid #242424;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-header strong { font-size: 13px; }
+    .btn-mini {
+      width: auto;
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #252525;
+      color: #ddd;
+      border: 1px solid #363636;
+      border-radius: 6px;
+      font-weight: normal;
+    }
+    .btn-mini:hover { background: #2f2f2f; }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid #2d2d2d;
+      background: #0f0f0f;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: #c8ff3d; }
+    .btn-add {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .site-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .site-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #101010;
+      border: 1px solid #222;
+      font-size: 12px;
+      color: #ddd;
+      word-break: break-word;
+    }
+    .btn-del {
+      width: auto;
+      padding: 2px 7px;
+      background: transparent;
+      color: #888;
+      font-size: 14px;
+      line-height: 1.2;
+      font-weight: normal;
+      flex-shrink: 0;
+    }
+    .btn-del:hover { color: #ff6b6b; }
+    .empty-hint {
+      color: #666;
+      font-size: 11px;
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+
+    .meta-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #1f1f1f;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .author-line {
+      font-size: 11px;
+      color: #888;
+      text-align: center;
+    }
+    .author-line span {
+      color: #c8ff3d;
+      font-weight: bold;
+    }
+    .btn-repo {
+      width: 100%;
+      padding: 8px 10px;
+      background: #1a1a1a;
+      color: #eee;
+      border: 1px solid #2e2e2e;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-repo:hover {
+      background: #222;
+      border-color: #c8ff3d;
+      color: #c8ff3d;
+    }
+
+    .footer {
+      margin-top: 10px;
+      text-align: center;
+      color: #555;
+      font-size: 10px;
+    }
   </style>
 </head>
 <body>
   <h2>GTA VI Spoiler Shield</h2>
-  <p>Защита от игровых спойлеров</p>
+  <p class="subtitle-top">Защита от игровых спойлеров</p>
   <div class="status">
     <strong id="status">Проверка...</strong>
     <span id="description">Инициализация защиты</span>
   </div>
   <button id="toggle">Загрузка...</button>
-  <div class="footer">LOCAL PROTECTION · v0.4.0</div>
+
+  <div class="card-box">
+    <div class="card-header">
+      <strong>Игнорируемые сайты</strong>
+      <button type="button" id="addCurrent" class="btn-mini">+ Текущий</button>
+    </div>
+    <div class="add-row">
+      <input type="text" id="siteInput" placeholder="например: vk.com или site.ru">
+      <button type="button" id="addSite" class="btn-add">Добавить</button>
+    </div>
+    <div id="siteList" class="site-list"></div>
+  </div>
+
+  <div class="card-box">
+    <div class="card-header">
+      <strong>Свои слова и фразы</strong>
+    </div>
+    <div class="add-row">
+      <input type="text" id="keywordInput" placeholder="слово, имя или спойлер...">
+      <button type="button" id="addKeyword" class="btn-add">Добавить</button>
+    </div>
+    <div id="keywordList" class="site-list"></div>
+  </div>
+
+  <div class="meta-box">
+    <div class="author-line">Автор: <span>@vaulch</span> (Telegram)</div>
+    <button type="button" id="openRepo" class="btn-repo">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      <span>Открыть репозиторий на GitHub</span>
+    </button>
+  </div>
+
+  <div class="footer">LOCAL PROTECTION · v0.6.0</div>
   <script src="popup.js"></script>
 </body>
 </html>
