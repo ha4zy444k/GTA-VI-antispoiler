@@ -1,5 +1,10 @@
- <div align="center">
 
+<div align="center">
+  <img src="docs/images/banner.png" width="360" alt="GTA VI Banner">
+</div>
+
+ <div align="center">
+  
 # GTA VI SPOILER SHIELD
 
 **Protect your first playthrough.**
